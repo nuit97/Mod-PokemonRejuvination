@@ -1,0 +1,34 @@
+name: Publish Mode Nuit 0.1.0 pre-release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-prerelease.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-mode-nuit-v0.1.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the original archive
+        run: |
+          echo '8378a849fe0e5857278484032cbd40b4207a2b2320f6f09a649d3be8c82744ff  dist/Mode_Nuit_0.1.0_Rejuvenation_14.0.28.zip' | sha256sum --check
+      - name: Publish pre-release if absent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; leaving it untouched.'
+            exit 0
+          fi
+          gh release create v0.1.0 dist/Mode_Nuit_0.1.0_Rejuvenation_14.0.28.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title 'Mode Nuit 0.1.0 — Pokémon Rejuvenation 14.0.28 (Public Alpha)' \
+            --notes-file docs/RELEASE-0.1.0.md \
+            --prerelease
